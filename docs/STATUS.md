@@ -30,7 +30,7 @@ Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 | RetroAchievements coverage: every achievement viewable and listed as a to-do | vanaguide `docs/RETROACHIEVEMENTS.md` |
 | Solo and server-specific guides (coverage incomplete; keep server scoping and attribution) | vanaguide `docs/SOLO-GUIDES.md` |
 | Interface text audit: remove needless lines (Swift change, needs a Mac build) | `app/Sources/` |
-| Keep the game password off the loader command line (branch `password-json`, old base) | `app/Sources/` |
+| Keep the game password off the loader command line: `fix-login-file-35` (work in progress, issue #35); older attempt `password-json` | `app/Sources/` |
 | Check Wine, Rosetta, MoltenVK, DXVK, Ashita and x87sidecar releases | [`DEPENDENCIES-2026-10-27.md`](DEPENDENCIES-2026-10-27.md), [`WINE-BUILD.md`](WINE-BUILD.md) |
 
 ## Open: needs the Mac
@@ -53,6 +53,7 @@ Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 | Phoenix XI and Titan XI: written approval from each staff | the owner asks; agents do not contact them |
 | Eventide XI: decide whether its codebase qualifies | [`LSB-SERVERS.md`](LSB-SERVERS.md) |
 | Pull requests #18 and #23: contributor's agreement to the contribution licence | ports kept on `port/rdbell-*` branches |
+| Remote agents: connect GitHub to the agent with pull-request rights; add it to the private `vanavoice` repository | without it, vanavoice cannot be read and no pull request can be opened |
 
 ## Unmerged branches
 
@@ -63,6 +64,20 @@ Most predate large changes on the default branch: read them for ideas, do not me
 | FFXI-on-Mac | `port/rdbell-23-docs`, `port/rdbell-18-aria2-metadata`, `fix-login-file-35` (work in progress), `draft/horizon-party-camps`, `beta-local-verification`, `password-json`, `quiet-updater-and-vanaguide`, `friendlist-native-re` and older August branches |
 | vanaguide | `experiment-center-only-navmesh`, `suggestions-validation`, `suggested-changes`, `companion-and-retroachievements`, `arrow-drag-talk-range` and older August branches |
 | vanavoice | `modest-volume-default`, `harness-pipe` |
+
+## Older copies found off GitHub
+
+Branch `archive/mac-only-2026-12-04` (here and in vanavoice) holds every older working copy found
+on 2026-12-04 in iCloud, Google Drive and the external drive that GitHub did not have, with each
+file's closest commit. Reference only, never merge. One item was new: it is in
+`patches/mtld3d/`.
+
+## Google Drive copy
+
+`My Drive/Code/FFXI-remote` is refreshed by hand on the Mac with
+`scripts/drive-mirror.sh "<Drive>/My Drive/Code/FFXI-remote"`: each default branch's files plus a
+git bundle of every branch. The older Drive folders (`HorizonXI-on-Mac`, `Vanaguide`, `VanaVoice`,
+`Vanagear`, `GitHub/*`) are stale.
 
 ## Only on the Mac, on purpose
 
