@@ -1,0 +1,122 @@
+diff --git a/windows/.cargo/config.toml b/windows/.cargo/config.toml
+index bcedbde..0859ef5 100644
+--- a/windows/.cargo/config.toml
++++ b/windows/.cargo/config.toml
+@@ -33,11 +33,12 @@ target = "i686-pc-windows-msvc"
+ [target.i686-pc-windows-msvc]
+ linker = "lld-link"
+ rustflags = [
++    "-C", "link-arg=/safeseh:no",
+     "-C", "target-cpu=nehalem",
+     "-C", "target-feature=-crt-static",
+-    "-Lnative=/opt/xwin/crt/lib/x86",
+-    "-Lnative=/opt/xwin/sdk/lib/um/x86",
+-    "-Lnative=/opt/xwin/sdk/lib/ucrt/x86",
++    "-Lnative=/Volumes/Games/FFXI/xwin/crt/lib/x86",
++    "-Lnative=/Volumes/Games/FFXI/xwin/sdk/lib/um/x86",
++    "-Lnative=/Volumes/Games/FFXI/xwin/sdk/lib/ucrt/x86",
+ ]
+ 
+ [target.x86_64-pc-windows-msvc]
+@@ -45,9 +46,9 @@ linker = "lld-link"
+ rustflags = [
+     "-C", "target-cpu=x86-64-v2",
+     "-C", "target-feature=-crt-static",
+-    "-Lnative=/opt/xwin/crt/lib/x86_64",
+-    "-Lnative=/opt/xwin/sdk/lib/um/x86_64",
+-    "-Lnative=/opt/xwin/sdk/lib/ucrt/x86_64",
++    "-Lnative=/Volumes/Games/FFXI/xwin/crt/lib/x86_64",
++    "-Lnative=/Volumes/Games/FFXI/xwin/sdk/lib/um/x86_64",
++    "-Lnative=/Volumes/Games/FFXI/xwin/sdk/lib/ucrt/x86_64",
+ ]
+ 
+ [env]
+@@ -72,10 +73,10 @@ rustflags = [
+ # environment variable with no composition, so the knob could only reach them by
+ # restating everything above in the Makefile. This is a fixed, small amount of
+ # code (snmalloc-sys and zstd-sys) whose frames are worth keeping walkable.
+-CFLAGS_i686-pc-windows-msvc     = "-march=nehalem -fno-omit-frame-pointer -idirafter /opt/xwin/crt/include -idirafter /opt/xwin/sdk/include/ucrt -idirafter /opt/xwin/sdk/include/um -idirafter /opt/xwin/sdk/include/shared"
+-CFLAGS_x86_64-pc-windows-msvc   = "-march=x86-64-v2 -fno-omit-frame-pointer -idirafter /opt/xwin/crt/include -idirafter /opt/xwin/sdk/include/ucrt -idirafter /opt/xwin/sdk/include/um -idirafter /opt/xwin/sdk/include/shared"
+-CXXFLAGS_i686-pc-windows-msvc   = "-march=nehalem -fno-omit-frame-pointer -idirafter /opt/xwin/crt/include -idirafter /opt/xwin/sdk/include/ucrt -idirafter /opt/xwin/sdk/include/um -idirafter /opt/xwin/sdk/include/shared"
+-CXXFLAGS_x86_64-pc-windows-msvc = "-march=x86-64-v2 -fno-omit-frame-pointer -idirafter /opt/xwin/crt/include -idirafter /opt/xwin/sdk/include/ucrt -idirafter /opt/xwin/sdk/include/um -idirafter /opt/xwin/sdk/include/shared"
++CFLAGS_i686-pc-windows-msvc     = "-march=nehalem -fno-omit-frame-pointer -idirafter /Volumes/Games/FFXI/xwin/crt/include -idirafter /Volumes/Games/FFXI/xwin/sdk/include/ucrt -idirafter /Volumes/Games/FFXI/xwin/sdk/include/um -idirafter /Volumes/Games/FFXI/xwin/sdk/include/shared"
++CFLAGS_x86_64-pc-windows-msvc   = "-march=x86-64-v2 -fno-omit-frame-pointer -idirafter /Volumes/Games/FFXI/xwin/crt/include -idirafter /Volumes/Games/FFXI/xwin/sdk/include/ucrt -idirafter /Volumes/Games/FFXI/xwin/sdk/include/um -idirafter /Volumes/Games/FFXI/xwin/sdk/include/shared"
++CXXFLAGS_i686-pc-windows-msvc   = "-march=nehalem -fno-omit-frame-pointer -idirafter /Volumes/Games/FFXI/xwin/crt/include -idirafter /Volumes/Games/FFXI/xwin/sdk/include/ucrt -idirafter /Volumes/Games/FFXI/xwin/sdk/include/um -idirafter /Volumes/Games/FFXI/xwin/sdk/include/shared"
++CXXFLAGS_x86_64-pc-windows-msvc = "-march=x86-64-v2 -fno-omit-frame-pointer -idirafter /Volumes/Games/FFXI/xwin/crt/include -idirafter /Volumes/Games/FFXI/xwin/sdk/include/ucrt -idirafter /Volumes/Games/FFXI/xwin/sdk/include/um -idirafter /Volumes/Games/FFXI/xwin/sdk/include/shared"
+ # The MSVC librarian, as a bare name resolved from PATH: `make setup-rust` puts an
+ # `llvm-lib` symlink in the cargo bin directory onto `llvm-ar`, which switches to
+ # lib.exe-compatible mode based on the name it is invoked under. That mode is what
+diff --git a/windows/core/src/dxso/ff.rs b/windows/core/src/dxso/ff.rs
+index 5942864..30e0e75 100644
+--- a/windows/core/src/dxso/ff.rs
++++ b/windows/core/src/dxso/ff.rs
+@@ -916,22 +916,27 @@ fn emit_vs(out: &mut String, vs: &FfVsKey, entry: &str) {
+     let active = vs.tex_coord_count as usize;
+     let need_eye_normal = vs.tci_modes[..active].iter().any(|&m| m == 1 || m == 3);
+     let need_eye_pos = vs.tci_modes[..active].iter().any(|&m| m == 2 || m == 3);
+-    let will_emit_in_lighting = vs.lighting_enabled() && vs.has_normal();
++    // The lighting block below declares `posEye` whenever lighting is enabled
++    // (independent of a vertex normal), but `n` only when a normal is present.
++    // Guard each pre-scan declaration on its own condition — otherwise a lit
++    // draw with no normal emits `posEye` in both places and Metal rejects the
++    // shader with "redefinition of 'posEye'" (FFXI's fixed-function T&L hits
++    // exactly this: lighting on, TCI needing eye position, no normal).
++    let n_in_lighting = vs.lighting_enabled() && vs.has_normal();
++    let pos_in_lighting = vs.lighting_enabled();
+     let blended = vs.vertex_blend_count > 0;
+-    if !will_emit_in_lighting {
+-        if need_eye_normal && vs.has_normal() {
+-            if blended {
+-                out.push_str("    float3 n = normalize(n_blend);\n");
+-            } else {
+-                out.push_str("    float3 n = normalize(float3(dot(in.v1.xyz, vs_c[0].xyz), dot(in.v1.xyz, vs_c[1].xyz), dot(in.v1.xyz, vs_c[2].xyz)));\n");
+-            }
++    if need_eye_normal && vs.has_normal() && !n_in_lighting {
++        if blended {
++            out.push_str("    float3 n = normalize(n_blend);\n");
++        } else {
++            out.push_str("    float3 n = normalize(float3(dot(in.v1.xyz, vs_c[0].xyz), dot(in.v1.xyz, vs_c[1].xyz), dot(in.v1.xyz, vs_c[2].xyz)));\n");
+         }
+-        if need_eye_pos {
+-            if blended {
+-                out.push_str("    float3 posEye = pos_view.xyz;\n");
+-            } else {
+-                out.push_str("    float3 posEye = float3(dot(pos, vs_c[0]), dot(pos, vs_c[1]), dot(pos, vs_c[2]));\n");
+-            }
++    }
++    if need_eye_pos && !pos_in_lighting {
++        if blended {
++            out.push_str("    float3 posEye = pos_view.xyz;\n");
++        } else {
++            out.push_str("    float3 posEye = float3(dot(pos, vs_c[0]), dot(pos, vs_c[1]), dot(pos, vs_c[2]));\n");
+         }
+     }
+ 
+diff --git a/windows/shim/build.rs b/windows/shim/build.rs
+index e73f4cc..b385e66 100644
+--- a/windows/shim/build.rs
++++ b/windows/shim/build.rs
+@@ -81,12 +81,21 @@ fn extract_unix_lib(llvm_ar: &str, archive: &str, object_arch: &str, out_dir: &s
+ 
+     // 1-based instance number among the members sharing this basename, which is
+     // what `ar`'s `N` modifier counts.
+-    let instance = listing
++    // Members ending in `unix_lib.o`. A Wine tree that stores arch-pathed member
++    // names (athei's ARM64X libwinecrt0.a) exposes several; a stock `ar` build
++    // strips paths and exposes exactly one per single-arch archive. Prefer the
++    // arch-matched member when present, and otherwise take the sole member — a
++    // single-arch `libwinecrt0.a` cannot be ambiguous.
++    let unix_members: Vec<&str> = listing
+         .lines()
+         .filter(|member| member.ends_with("unix_lib.o"))
++        .collect();
++    let instance = unix_members
++        .iter()
+         .position(|member| member.contains(&format!("{object_arch}/")))
++        .or(if unix_members.len() == 1 { Some(0) } else { None })
+         .map_or_else(
+-            || panic!("{archive} carries no {object_arch}/unix_lib.o"),
++            || panic!("{archive} carries no {object_arch}/unix_lib.o (and is not a single-arch archive)"),
+             |index| index + 1,
+         );
+ 

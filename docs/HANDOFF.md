@@ -1,4 +1,7 @@
-# Handoff — read this first
+# Handoff
+
+**Start at [`../AGENTS.md`](../AGENTS.md) and [`STATUS.md`](STATUS.md) (2026-12-04).** The notes
+below are history; some name build folders that no longer exist.
 
 **2026-11-24: public release is 3.11.2 build 128 (tag `v3.11.2` = `7c7824e`, also installed in
 Applications). It fixes issue #92** (a world installed from its own Windows
