@@ -218,3 +218,13 @@ too — unlike the rest of this repository. Do not relabel it.
 obvious one-line version silently does nothing, and the two limits that matter: it only helps a
 server running a single `xi_map` process, and one message can still be lost to a race with the
 client's own connection teardown.
+
+# mtld3d (experiment, not shipped)
+
+`mtld3d/local-mods-on-5f8be15.patch` is the unpublished local work on
+[athei/mtld3d](https://github.com/athei/mtld3d) at commit `5f8be15` (2026-08-26), saved here so it
+does not exist on one Mac only: a fixed-function shader fix in `windows/core/src/dxso/ff.rs`
+(`redefinition of 'posEye'` on a lit draw with no normal), plus local build settings in
+`windows/.cargo/config.toml` and `windows/shim/build.rs` (paths are specific to that Mac).
+Not rebuilt or tested when saved on 2026-12-04. mtld3d is zlib-licensed: `mtld3d/LICENSE-mtld3d`.
+
