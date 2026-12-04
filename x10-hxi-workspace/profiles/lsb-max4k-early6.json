@@ -1,0 +1,33 @@
+{
+  "_comment": [
+    "4K max on the local LandSandBoat server, with the small render-target read-back",
+    "copy recorded when the surface is unbound instead of at Lock time. The wait still happens",
+    "and the data is still this frame's -- only the scheduling changes. Compare against",
+    "lsb-max4k.json, and check NPCs are present with blinkprobe.py."
+  ],
+  "addons": "full",
+  "registry": {
+    "0000": 6,
+    "0001": 3840,
+    "0002": 2160,
+    "0003": 4096,
+    "0004": 4096,
+    "0007": 1,
+    "0011": 2,
+    "0018": 2,
+    "0019": 1,
+    "0021": 1,
+    "0029": 20,
+    "0034": 1,
+    "0035": 1,
+    "0037": 3840,
+    "0038": 2160
+  },
+  "env": {
+    "ROSETTA_DISABLE_AOT": "1",
+    "X87_ATTACH": "/Users/daniel/Games/hxi-workspace/repo-push/vendor/x87sidecar_entitled",
+    "FFXI_FPS_DIVISOR": "1",
+    "D3D9_RT_READBACK_EARLY": "32",
+    "DXVK_STALL_LOG": "/Users/daniel/Games/hxi-workspace/logs/early6.stall.csv"
+  }
+}

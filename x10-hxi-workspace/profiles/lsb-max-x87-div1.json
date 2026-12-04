@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "Local LandSandBoat server, every FFXI graphics setting at maximum, 1920x1080.",
+    "Two levers stacked that have never been measured together:",
+    "  x87sidecar  -- attached to horizon-loader itself, worth 2.5x on its own.",
+    "  FFXI_FPS_DIVISOR=1 -- FFXI limits itself to 60/n fps and ships with n=2, i.e. a hard",
+    "  30 fps ceiling. The best result so far (28.54) sits just under that ceiling, so it may",
+    "  be the limiter rather than the machine. The divisor was only ever tested back when the",
+    "  sidecar was silently attaching to the wrong process."
+  ],
+  "addons": "full",
+  "registry": {
+    "0000": 6,
+    "0001": 1920,
+    "0002": 1080,
+    "0003": 4096,
+    "0004": 4096,
+    "0007": 1,
+    "0011": 2,
+    "0018": 2,
+    "0019": 1,
+    "0021": 1,
+    "0029": 20,
+    "0034": 1,
+    "0035": 1,
+    "0037": 1920,
+    "0038": 1080
+  },
+  "env": {
+    "ROSETTA_DISABLE_AOT": "1",
+    "X87_ATTACH": "/Users/daniel/Games/hxi-workspace/src/x87sidecar/build/bin/x87sidecar_entitled",
+    "FFXI_FPS_DIVISOR": "1"
+  }
+}
