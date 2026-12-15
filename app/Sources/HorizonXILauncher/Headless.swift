@@ -43,6 +43,7 @@ enum Headless {
             || a.contains("--selftest-install-location")
             || a.contains("--selftest-install-selection")
             || a.contains("--selftest-setup-progress")
+            || a.contains("--selftest-bootstrap")
             || a.contains("--selftest-installer")
             || a.contains("--selftest-boot-profile")
             || a.contains("--selftest-news")
@@ -142,6 +143,9 @@ enum Headless {
         }
         if args.contains("--selftest-setup-progress") {
             runSetupProgressSelfTest()
+        }
+        if args.contains("--selftest-bootstrap") {
+            runBootstrapSelfTest()
         }
         if args.contains("--selftest-installer-live") { runInstallerLive() }
         if args.contains("--selftest-installer") { runInstallerSelfTest() }

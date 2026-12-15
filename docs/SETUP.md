@@ -63,8 +63,10 @@ finishes:
 
 1. **Rosetta 2** — Apple's translation layer. FFXI is a 32-bit Intel game from 2002, so it's
    required. Installed automatically via the normal system password prompt.
-2. **Downloading Wine** — about 250 MB from Sikarugir's GitHub releases. Checked against a pinned
-   SHA-256 before anything is built from it.
+2. **Downloading Wine** — about 270 MB from Sikarugir's GitHub releases: the Wine engine,
+   checked against a pinned SHA-256 before anything is built from it, and their wrapper template.
+   Sikarugir takes old templates down (1.0.11 went in December 2026, #99), so if the pinned one
+   is gone Setup asks their release listing for the newest and uses that.
 3. **Building the wrapper** — the pieces are assembled at `FFXI on Mac Wine.app` in the folder you
    chose.
 4. **Creating the Windows drive** — a blank `C:` drive, ready for the game.
