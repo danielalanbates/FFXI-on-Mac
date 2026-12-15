@@ -6,24 +6,27 @@ https://batesai.org · help@batesai.org
 Update this file in the same pull request as any change to what is true or open.
 Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 
-## As of 2026-12-04
+## As of 2026-12-15
 
 | Item | State |
 |---|---|
-| Public release | 3.11.3 build 129 (2026-11-25), signed, not notarized |
-| `master` | the 3.11.3 sources |
+| Public release | 3.11.4 build 130 (2026-12-15), signed, not notarized. Fixes #99: fresh Setup died at "Downloading Wine" with a 404 because Sikarugir deleted wrapper template 1.0.11. Setup now pins 1.0.31 and falls back to the newest template Sikarugir publishes |
+| `master` | the 3.11.4 sources |
 | Fresh clone, `swift build -c release` | passed (Swift 6.4.2, macOS 27.2) |
 | Launcher self-tests from that build | passed: server-catalog, ui-text, updater, addon-policy, primary-action, multiworld, installer, perf, news. The other self-tests were not run |
 | vanaguide tests | all 16 test files passed (2,965 offline assertions) |
 | vanavoice addon tests | 14 of 14 |
 | vanagear tests | 97 of 97 |
 | Lua/Python tests on a case-sensitive volume | passed. Not yet run on Linux |
-| In-game checks | none run on 2026-12-04 |
+| Fresh-install assembly with the new template | passed 2026-12-15 in a scratch folder: Sikarugir's 1.0.31 template + the pinned engine, `fix-wine-rpath.sh`, `wineboot` made the Windows drive (Wine 10.0). Not run through the app's window |
+| New self-test | `--selftest-bootstrap` (11 checks: template picker, host allow-list, 404 wording) |
+| In-game checks | none run on 2026-12-04 or 2026-12-15 |
 
 ## Open: can be done without the Mac
 
 | Item | Where |
 |---|---|
+| Owner goal (2026-12-15): complete every quest, mission and piece of content in every expansion pack, in the guide data | vanaguide `data/`, `docs/QUEST_DATABASE.md`, `docs/RETROACHIEVEMENTS.md` |
 | Re-survey LandSandBoat worlds (new launches, changed logins or client versions) | [`LSB-SERVERS.md`](LSB-SERVERS.md) |
 | Quest and mission steps with no giver or location | vanaguide `data/`, `docs/QUEST_DATABASE.md` |
 | Apply player suggestions where data is missing (`tools/apply_suggestions.py`) | vanaguide `suggested-changes/` |
@@ -42,7 +45,7 @@ Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 | Arrow and ground line against screenshots | |
 | Server-Safe screenshot mode against real chat logs | |
 | Performance benchmark at maximum settings | [`PERFORMANCE.md`](PERFORMANCE.md), `scripts/harness/` |
-| First full Setup in the window on a clean Mac | not tried |
+| First full Setup in the window on a clean Mac | not tried (3.11.4's template change is the newest part of it; the 404 fallback has only been tested on the listing parser, never against a real 404) |
 | In-app update clicked through in the window | not tried since 3.11 |
 | Three or more clients of one world | [`MULTI_WORLD_LIVE_TEST.md`](MULTI_WORLD_LIVE_TEST.md) |
 

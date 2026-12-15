@@ -21,11 +21,17 @@ enum Bootstrap {
     /// rate this whole project's numbers are measured against, so upgrades are deliberate.
     /// Both come from Sikarugir's own release pages; nothing is redistributed by us.
     enum Asset {
+        /// The template is a stub app (launcher binary, frameworks, an empty drive_c): the
+        /// engine, not the template, sets the frame rate, so it is not hash-pinned. Sikarugir
+        /// deletes old ones (1.0.11 went in Dec 2026 and every fresh Setup died on a 404, #99):
+        /// when this one is gone, `newestTemplate` finds what is published now. 1.0.31 is the
+        /// one Setup was last run with.
         static let template = (
-            url: URL(string: "https://github.com/Sikarugir-App/Wrapper/releases/download/v1.0/Template-1.0.11.tar.xz")!,
-            bytes: 84_533_420,
-            name: "Template-1.0.11.app"
+            url: URL(string: "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.31.tar.xz")!,
+            bytes: 103_184_164
         )
+        /// Where the published templates are listed (the newest release's assets).
+        static let templateListing = URL(string: "https://api.github.com/repos/Sikarugir-App/Template/releases/latest")!
         static let engine = (
             url: URL(string: "https://github.com/Sikarugir-App/Engines/releases/download/v1.0/WS12WineSikarugir10.0_6.tar.xz")!,
             bytes: 166_304_096,
@@ -116,8 +122,7 @@ enum Bootstrap {
 
         if !isBuilt(wrapperURL) {
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-            try await download(Asset.template.url, to: templateTar,
-                               expecting: Asset.template.bytes, label: "wrapper template", log: log)
+            try await fetchTemplate(to: templateTar, log: log)
             try await download(Asset.engine.url, to: engineTar,
                                expecting: Asset.engine.bytes, label: "wine", log: log)
 
@@ -222,12 +227,72 @@ enum Bootstrap {
         log("downloading \(label) (\(bytes / 1_048_576) MB)…")
         let (temp, response) = try await URLSession.shared.download(from: url)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw Err("Could not download \(label): the server answered \(http.statusCode). "
-                      + "Check your internet connection and try again.")
+            throw HTTPStatus(code: http.statusCode, label: label)
         }
         try? fm.removeItem(at: dest)
         try fm.moveItem(at: temp, to: dest)
         log("downloaded \(label)")
+    }
+
+    /// A download the server refused. 404 and 410 mean the file was taken down.
+    struct HTTPStatus: LocalizedError {
+        let code: Int
+        let label: String
+        var isGone: Bool { code == 404 || code == 410 }
+        var errorDescription: String? {
+            "Could not download \(label): the server answered \(code). "
+            + (isGone ? "That file has been taken down; update FFXI on Mac and try again."
+                      : "Check your internet connection and try again.")
+        }
+    }
+
+    /// The pinned template; if Sikarugir has taken it down, the newest one they publish.
+    private static func fetchTemplate(to dest: URL,
+                                      log: @escaping @Sendable (String) -> Void) async throws {
+        do {
+            try await download(Asset.template.url, to: dest, expecting: Asset.template.bytes,
+                               label: "wrapper template", log: log)
+        } catch let gone as HTTPStatus where gone.isGone {
+            log("the pinned wrapper template is gone (\(gone.code)); looking for the newest one")
+            var request = URLRequest(url: Asset.templateListing, timeoutInterval: 15)
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.setValue("FFXI-on-Mac", forHTTPHeaderField: "User-Agent")
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let listing = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let newest = newestTemplate(fromAPI: listing)
+            else { throw gone }
+            try await download(newest.url, to: dest, expecting: newest.bytes,
+                               label: "wrapper template \(newest.version)", log: log)
+        }
+    }
+
+    struct TemplateAsset: Equatable {
+        let version: String
+        let url: URL
+        let bytes: Int
+    }
+
+    /// The highest `Template-<version>.tar.xz` among a release's assets, if it is on Sikarugir's
+    /// own GitHub release downloads. Anything else in the listing is ignored.
+    static func newestTemplate(fromAPI release: [String: Any]) -> TemplateAsset? {
+        let assets = release["assets"] as? [[String: Any]] ?? []
+        var best: TemplateAsset?
+        for a in assets {
+            guard let name = a["name"] as? String,
+                  let urlText = a["browser_download_url"] as? String, let url = URL(string: urlText),
+                  let bytes = a["size"] as? Int, bytes > 0,
+                  url.scheme == "https", url.host == "github.com",
+                  ["/Sikarugir-App/Template/releases/download/", "/Sikarugir-App/Wrapper/releases/download/"]
+                      .contains(where: url.path.hasPrefix),   // renamed from Wrapper in 2026
+                  let r = name.range(of: #"\ATemplate-[0-9]+(\.[0-9]+)*\.tar\.xz\z"#, options: .regularExpression)
+            else { continue }
+            let version = String(name[r].dropFirst("Template-".count).dropLast(".tar.xz".count))
+            if best == nil || UpdateRules.compare(version, best!.version) > 0 {
+                best = TemplateAsset(version: version, url: url, bytes: bytes)
+            }
+        }
+        return best
     }
 
     private static func sha256(of file: URL) throws -> String {
@@ -253,11 +318,14 @@ enum Bootstrap {
 
         log("unpacking the wrapper template")
         try untar(template, into: staging)
-        let unpacked = staging.appendingPathComponent(Asset.template.name)
-        guard fm.fileExists(atPath: unpacked.path) else {
+        // Whichever version it is: the one Template-<version>.app the archive holds.
+        let apps = ((try? fm.contentsOfDirectory(atPath: staging.path)) ?? [])
+            .filter { $0.hasPrefix("Template-") && $0.hasSuffix(".app") }
+        guard apps.count == 1 else {
             throw Err("The wrapper template unpacked into an unexpected shape. "
-                      + "Expected \(Asset.template.name).")
+                      + "Expected one Template-<version>.app.")
         }
+        let unpacked = staging.appendingPathComponent(apps[0])
 
         log("unpacking wine")
         try untar(engine, into: staging)
