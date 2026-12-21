@@ -12,7 +12,7 @@
 ### What has been tested
 One Mac: an M1 MacBook Pro with 8 GB on macOS 27.3. The standalone universal2 `aria2 1.37.0` binary downloaded and zip-verified HorizonXI `2.1.0` (`arm64`), `2.1.1` (`arm64`), and `2.1.2` (`x86_64`) live; live mirror fetch and `1.35.0 → 1.37.0` auto-upgrade passed; the full `setup-scripts-test.sh` suite (including poisoned `.aria2` recovery and built-launcher `--next-action`/`--fix`/`--progress-trace`), all 17 launcher self-test suites, both `VanaGuide Server-Safe` self-test suites, all VanaGuide Lua/Python suites (3,466 offline + 238 achievement + 48 Python checks), and all VanaVoice tests passed. Not tried in this pass: an in-game launch or live cutscene run.
 
-Built from launcher PENDING_SHA, Vanaguide 520ec19 and VanaVoice 7032b11.
+Built from launcher 4e9e9ff, Vanaguide 520ec19 and VanaVoice 7032b11.
 
 ---
 
