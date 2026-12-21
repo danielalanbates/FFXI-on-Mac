@@ -41,7 +41,7 @@ neither can anyone else who republishes it. Full texts of everything the app bun
 | Ashita v4 + server plugins | GPL-3.0 / each server's terms | **no** — comes with the server's client install |
 | wine: Sikarugir 10.0 (*Install wine…*) | LGPL 2.1 | **no** — fetched by Setup from Sikarugir's own GitHub releases on the user's Mac |
 | wine: athei `wine-cx-26.3.0-1` ("wine-coop", the game's Wine) | LGPL 2.1 | **no** — not in the app; fetched by `scripts/game-wine.sh` on the user's Mac from this repo's `wine-cx-26.3.0-1` mirror release (pinned size and SHA-256), or already on the Mac. The mirror is an unmodified repack, hosted here since athei deleted the original release (2026-11-20) |
-| aria2 1.35.0 (`aria2c`, HorizonXI's torrents) | GPL-2.0-or-later | **no** — Homebrew's if installed, else fetched by `update-client.sh` from aria2's own GitHub release on the user's Mac (pinned SHA-256; its `COPYING` kept beside it) |
+| aria2 1.37.0 (`aria2c`, HorizonXI's torrents) | GPL-2.0-or-later | **no** — Homebrew's (>= 1.36) if installed, else fetched by `update-client.sh` from this repo's `aria2-1.37.0` mirror release (universal2 build compiled from upstream `aria2-1.37.0.tar.xz`, pinned size and SHA-256; its `COPYING` kept beside it and the full upstream source tarball hosted on the same release page) |
 | CrossOver itself (the app, its proprietary add-ons) | proprietary, commercial | **no** — never used or shipped |
 | FFXI game data | Square Enix, all rights reserved | **no** — never |
 

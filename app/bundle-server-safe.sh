@@ -26,6 +26,11 @@ refuse_if_live
 BIN="${HXI_COMPANION_BINARY:-}"
 if [[ -z "$BIN" ]]; then
   SCRATCH="${HXI_BUILD_DIR:-$HOME/Downloads/FFXI-on-Mac-build/swift-build}"
+  if [[ -z "${SDKROOT:-}" && ! -e /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib \
+        && -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
+        && "$(xcrun --show-sdk-path 2>/dev/null || true)" == *MacOSX27* ]]; then
+    export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
+  fi
   (cd "$HERE"; swift build --build-system native -c release -j 1 --scratch-path "$SCRATCH" -Xswiftc -parse-as-library)
   BIN="$(cd "$HERE"; swift build --build-system native -c release --scratch-path "$SCRATCH" --show-bin-path)/VanaguideCompanion"
 fi

@@ -20,10 +20,15 @@
 #     update a CatsEye client. It can only tell you the version is wrong (see `check`) and the
 #     required version comes from their public server settings.
 #
-# Needs nothing a stock Mac lacks (b60): aria2c is Homebrew's when present, otherwise aria2's own
-# macOS build fetched once into $HXI_TOOLS (pinned by size and SHA-256), and JSON is read with
-# JavaScript for Automation instead of python3 (a Mac without the Command Line Tools has only a
-# stub that pops an installer).
+# Needs nothing a stock Mac lacks (b60): aria2c is Homebrew's (>= 1.36) when present, otherwise
+# this repo's standalone universal2 aria2 1.37.0 build fetched once into $HXI_TOOLS (pinned by
+# size and SHA-256), and JSON is read with JavaScript for Automation instead of python3 (a Mac
+# without the Command Line Tools has only a stub that pops an installer).
+#
+# Why 1.36+ is required (2026-12): starting with HorizonXI 2.1.0, update manifests use BitTorrent
+# v2 hybrid torrents (BEP 52 file tree with empty-string leaf keys). aria2 1.35.0 corrupts the
+# info hash after fetching v2 hybrid metadata, stalling forever at 0 B/s and leaving a poisoned
+# .aria2 control file that even newer aria2 refuses with "info hash mismatch".
 #
 # Every step is idempotent: re-running after a stall or a Stop resumes the aria2 download.
 set -euo pipefail
@@ -39,23 +44,40 @@ game="${2:-}"
 [[ -n "$game" && -d "$game" ]] || die "usage: $0 {check|horizon|install|tools} <game dir>"
 ffxi="$game/SquareEnix/FINAL FANTASY XI"
 
-# aria2's last macOS release build (x86_64, runs under Rosetta, which the game needs anyway;
-# links only system libraries). Fetched from aria2's own GitHub release, never redistributed by
-# this project. GPL-2.0-or-later: the archive carries its COPYING and source is at the same page.
-ARIA2_URL="${HXI_ARIA2_URL:-https://github.com/aria2/aria2/releases/download/release-1.35.0/aria2-1.35.0-osx-darwin.tar.bz2}"
-ARIA2_BYTES=1953763
-ARIA2_SHA256=f6d9ab4212a97b4a52cf0ff03aeb24da673b11599e6b9c1a5d6a5f6c94fd39da
+# Standalone universal2 (arm64 + x86_64) build of upstream aria2 1.37.0 (links only Apple system
+# libraries, AppleTLS; no Homebrew or Rosetta required). Fetched from this repo's non-latest
+# aria2-1.37.0 mirror release, never bundled inside FFXI-on-Mac.app. GPL-2.0-or-later: the archive
+# carries COPYING and the exact upstream aria2-1.37.0.tar.xz source lives on the same release page.
+ARIA2_URL="${HXI_ARIA2_URL:-https://github.com/danielalanbates/FFXI-on-Mac/releases/download/aria2-1.37.0/aria2-1.37.0-osx-universal.tar.bz2}"
+ARIA2_BYTES=1798788
+ARIA2_SHA256=484a17526b135f56f169173ccf6e1fbef2960f0a5a113dbb61179af9ed139471
 ARIA2C=""
+
+# Require aria2 >= 1.36 so BitTorrent v2 hybrid torrents (HorizonXI 2.1.0+) hash cleanly.
+aria2_ok() {
+  local bin="$1" ver maj min
+  [[ -x "$bin" ]] || return 1
+  ver=$("$bin" --version 2>/dev/null | /usr/bin/awk 'NR==1 && $1=="aria2" && $2=="version" { print $3; exit }')
+  [[ "$ver" =~ '^([0-9]+)\.([0-9]+)' ]] || return 1
+  maj="${match[1]}"; min="${match[2]}"
+  (( maj > 1 || (maj == 1 && min >= 36) ))
+}
 
 ensure_aria2() {
   if [[ -n "${HXI_ARIA2C:-}" && -x "${HXI_ARIA2C}" ]]; then ARIA2C="$HXI_ARIA2C"; return; fi
-  if command -v aria2c >/dev/null; then ARIA2C="$(command -v aria2c)"; return; fi
+  local sys
+  sys=$(command -v aria2c 2>/dev/null || true)
+  if [[ -n "$sys" ]] && aria2_ok "$sys"; then ARIA2C="$sys"; return; fi
   local tools="${HXI_TOOLS:-$HOME/Library/Application Support/HorizonXI-on-Mac/tools}"
   ARIA2C="$tools/aria2c"
-  [[ -x "$ARIA2C" ]] && return
+  if aria2_ok "$ARIA2C"; then return; fi
   mkdir -p "$tools" || die "could not create $tools"
   local tmp; tmp=$(mktemp -d "$tools/.aria2-fetch.XXXXXX")
-  say "fetching the torrent tool (aria2, 2 MB)"
+  if [[ -x "$ARIA2C" ]]; then
+    say "updating the torrent tool (aria2 1.37.0, 2 MB)"
+  else
+    say "fetching the torrent tool (aria2 1.37.0, 2 MB)"
+  fi
   curl -fsSL -A "$UA" --max-time 120 -o "$tmp/aria2.tar.bz2" "$ARIA2_URL" \
     || { rm -rf "$tmp"; die "Couldn't download the torrent tool. Check the internet connection, then try again."; }
   local size sum
@@ -64,14 +86,47 @@ ensure_aria2() {
   if [[ "$size" != "$ARIA2_BYTES" || "$sum" != "$ARIA2_SHA256" ]]; then
     rm -rf "$tmp"; die "The torrent tool download didn't match its checksum, so it wasn't used. Try again."
   fi
-  tar -xjf "$tmp/aria2.tar.bz2" -C "$tmp" aria2-1.35.0/bin/aria2c aria2-1.35.0/share/doc/aria2/COPYING \
+  tar -xjf "$tmp/aria2.tar.bz2" -C "$tmp" aria2-1.37.0/bin/aria2c aria2-1.37.0/share/doc/aria2/COPYING \
     || { rm -rf "$tmp"; die "Couldn't unpack the torrent tool."; }
-  mv -f "$tmp/aria2-1.35.0/share/doc/aria2/COPYING" "$tools/aria2-COPYING"
-  chmod 755 "$tmp/aria2-1.35.0/bin/aria2c"
-  mv -f "$tmp/aria2-1.35.0/bin/aria2c" "$ARIA2C"
+  mv -f "$tmp/aria2-1.37.0/share/doc/aria2/COPYING" "$tools/aria2-COPYING"
+  chmod 755 "$tmp/aria2-1.37.0/bin/aria2c"
+  mv -f "$tmp/aria2-1.37.0/bin/aria2c" "$ARIA2C"
   rm -rf "$tmp"
-  "$ARIA2C" --version >/dev/null 2>&1 \
-    || die "The torrent tool doesn't run on this Mac (it needs Rosetta 2; press Setup)."
+  aria2_ok "$ARIA2C" \
+    || die "The torrent tool doesn't run on this Mac."
+}
+
+# Extract the 40-char lowercase SHA-1 v1 info hash (btih) from a magnet URI, if present.
+magnet_btih() {
+  local m="$1" h=""
+  if [[ "$m" == *'xt=urn:btih:'* ]]; then
+    h="${m#*xt=urn:btih:}"; h="${h%%&*}"; h="${h:l}"
+    if [[ "$h" =~ '^[0-9a-f]{40}$' ]]; then
+      print -r -- "$h"
+    fi
+  fi
+  return 0
+}
+
+# An interrupted transfer by aria2 1.35.0 on a BitTorrent v2 hybrid torrent leaves a .aria2
+# control file whose embedded 20-byte info hash (bytes 10..29) does not match the magnet's btih.
+# aria2 1.37.0 refuses to resume such a file with "info hash mismatch"; clear it so the transfer
+# starts cleanly.
+clean_stale_aria2() {
+  local file="$1" magnet="$2" ctrl="$1.aria2" want got sz
+  [[ -f "$ctrl" ]] || return 0
+  want=$(magnet_btih "$magnet")
+  [[ -n "$want" ]] || return 0
+  sz=$(stat -f %z "$ctrl" 2>/dev/null || print 0)
+  if (( sz < 30 )); then
+    rm -f "$file" "$ctrl"
+    return 0
+  fi
+  got=$(/usr/bin/od -An -tx1 -j 10 -N 20 "$ctrl" 2>/dev/null | tr -d ' \t\n' | tr 'A-F' 'a-f')
+  if [[ -n "$got" && "$got" != "$want" ]]; then
+    say "clearing stale partial download for ${file:t}"
+    rm -f "$file" "$ctrl"
+  fi
 }
 
 # JSON without python3: JavaScript for Automation is part of macOS. `jsq <file> <expr> [args]`
@@ -222,6 +277,7 @@ case "${1:-}" in
     xl=$(print -r -- "$magnet" | grep -oE '[?&]xl=[0-9]+' | head -1 | cut -d= -f2 || true)
     dl="$game/updates"; mkdir -p "$dl"
     if [[ ! -f "$dl/$base" || -f "$dl/$base.aria2" ]]; then
+      clean_stale_aria2 "$dl/$base" "$magnet"
       if [[ -n "$xl" ]]; then
         have=0; [[ -f "$dl/$base" ]] && have=$(stat -f %z "$dl/$base")
         # The zip still to come, plus the unpacked client (~16 GB).
@@ -229,7 +285,8 @@ case "${1:-}" in
       fi
       say "fetching $base ($mv) by torrent into $dl — this is ~9.4 GB"
       "$ARIA2C" --dir="$dl" --seed-time=0 --bt-stop-timeout=1800 --summary-interval=2 \
-             --console-log-level=warn --enable-dht=true --allow-overwrite=true "$magnet" \
+             --console-log-level=warn --enable-dht=true --bt-enable-lpd=true \
+             --enable-peer-exchange=true --allow-overwrite=true "$magnet" \
         || die "The HorizonXI download stalled or failed — press Setup again to resume."
       [[ -f "$dl/$base" && ! -f "$dl/$base.aria2" ]] || die "aria2 finished but $base is not complete in $dl"
     fi
@@ -285,8 +342,10 @@ case "${1:-}" in
       # A Stop leaves the full-size file plus its .aria2 control file: that is a resume, not a
       # finished download.
       if [[ ! -f "$dl/$zip" || -f "$dl/$zip.aria2" ]]; then
+        clean_stale_aria2 "$dl/$zip" "$magnet"
         "$ARIA2C" --dir="$dl" --seed-time=0 --bt-stop-timeout=600 --summary-interval=2 \
-               --console-log-level=warn --enable-dht=true --allow-overwrite=true "$magnet" \
+               --console-log-level=warn --enable-dht=true --bt-enable-lpd=true \
+               --enable-peer-exchange=true --allow-overwrite=true "$magnet" \
           || die "The download of HorizonXI $mv stalled or failed (nobody may be sharing it right now) — try again later."
         [[ -f "$dl/$zip" && ! -f "$dl/$zip.aria2" ]] || die "aria2 finished but $zip is not complete in $dl"
       fi

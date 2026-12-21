@@ -95,6 +95,13 @@ cd "$HERE"
 if [[ -n "${HXI_BINARY:-}" ]]; then
   BIN="$HXI_BINARY"
 else
+  # macOS 27.3 Command Line Tools ships MacOSX27.3.sdk referencing SwiftUIMacros without the
+  # plugin binary; fall back to the co-installed MacOSX26 SDK when no SDKROOT is set.
+  if [[ -z "${SDKROOT:-}" && ! -e /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib \
+        && -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
+        && "$(xcrun --show-sdk-path 2>/dev/null || true)" == *MacOSX27* ]]; then
+    export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
+  fi
   swift build --build-system native -c release -j 1 --scratch-path "$BUILD_DIR" -Xswiftc -parse-as-library
   BIN="$(swift build --build-system native -c release --scratch-path "$BUILD_DIR" --show-bin-path)/HorizonXILauncher"
 fi

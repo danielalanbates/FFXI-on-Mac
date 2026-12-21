@@ -109,8 +109,10 @@ if (( have < WINE_BYTES )); then
     done
     wait $pid || rc=$?
     # A finished download of another size is another file: no resume can fix that.
+    # Require got > 0: macOS 27.3's curl with -C - can exit 0 after printing a transfer error
+    # when 0 bytes were written, which must retry as a download failure, not a checksum mismatch.
     got=$(size_of "$tarball")
-    if (( (rc == 0 && got != WINE_BYTES) || got > WINE_BYTES )); then
+    if (( (rc == 0 && got > 0 && got != WINE_BYTES) || got > WINE_BYTES )); then
       /bin/rm -f "$tarball"; /bin/rmdir "$dl" 2>/dev/null || true
       die "The game's Wine download didn't match its checksum, so it wasn't installed. Press Setup to try again."
     fi

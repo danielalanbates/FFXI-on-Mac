@@ -373,7 +373,7 @@ struct Server: Codable, Identifiable, Hashable {
                // (launched 2026-08-07); contributor PR #24 said the same.
                era: "Treasures of Aht Urhgan · 75 cap", population: 1496, codebase: .landSandBoat,
                installURL: "https://horizonxi.com/play-now", installKind: .horizonTorrent,
-               installNote: "HorizonXI's own client, fetched the way their launcher does it: a 9.4 GB torrent, then their updates. Needs aria2 (brew install aria2).",
+               installNote: "HorizonXI's own client, fetched the way their launcher does it: a 9.4 GB torrent, then their updates (Setup fetches aria2 1.37 automatically).",
                accountURL: "https://horizonxi.com/register",
                accountHow: "Sign up on horizonxi.com, then log in here with that account.",
                discordURL: "https://discord.gg/horizonxi",

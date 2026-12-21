@@ -7,7 +7,7 @@
 # file://), and nothing outside the fixture folder is touched.
 #
 #   [HXI_LAUNCHER_BIN=<built HorizonXILauncher>] [HXI_GAME_WINE_TARBALL=<wine-cx-26.3.0-1-macos-x86_64-repack.tar.xz>] \
-#     ./scripts/tests/setup-scripts-test.sh [aria2-1.35.0-osx-darwin.tar.bz2]
+#     ./scripts/tests/setup-scripts-test.sh [aria2-1.37.0-osx-universal.tar.bz2]
 #
 # The fixture lives in $FIXTURE (default ~/Downloads/FFXI-on-Mac-build/fixture/setup-scripts) and
 # is rebuilt on every run. With the aria2 archive given, the pinned-fetch case runs too (it checks
@@ -78,6 +78,7 @@ EOF
 # real one does when its output is not a terminal: the launcher's button reads its "(N%)".
 cat > "$stubs/aria2c" <<'EOF'
 #!/bin/zsh
+[[ "${1:-}" == --version ]] && { print "aria2 version 1.37.0"; exit 0; }
 print -r -- "aria2c $*" >> "$STUB_LOG"
 [[ -n "${STUB_ARIA2_FAIL:-}" ]] && exit 7
 dir="" magnet="" every=60
@@ -294,6 +295,22 @@ mkdir -p "$GAME/updates"; print partial > "$GAME/updates/HorizonXI-2_0_4.zip"; :
 out=$(run /bin/zsh "$UPDATE" horizon "$GAME" 2>&1); rc=$?
 check "exit 0 and aria2 resumed" "(( rc == 0 )) && grep -q 'dn=HorizonXI-2_0_4.zip' '$LOG'"
 
+print "14b. a poisoned .aria2 file (wrong info hash from aria2 1.35.0 on a v2 hybrid torrent) is cleared; matching hash resumes"
+: > "$LOG"; print -r -- '{"version": "2.0.3"}' > "$GAME/version.json"
+mkdir -p "$GAME/updates"; print poisoned > "$GAME/updates/HorizonXI-2_0_4.zip"
+# 30-byte aria2 v1 control header with a mismatched 20-byte info hash (76e4ec83...) vs fixture btih.
+/usr/bin/python3 -c 'import sys; open(sys.argv[1], "wb").write(bytes.fromhex("0001000000010000001476e4ec8355818bdbc9d27cb91248aa259b2d0a86"))' "$GAME/updates/HorizonXI-2_0_4.zip.aria2"
+sed -i '' 's/xt=urn:btih:4444/xt=urn:btih:6661fa8bec4facd4aa055cdb2b007209f6157dde/' "$F/api/update-game.json"
+out=$(run /bin/zsh "$UPDATE" horizon "$GAME" 2>&1); rc=$?
+check "exit 0 and stale partial download was cleared" "(( rc == 0 )) && [[ \"\$out\" == *'clearing stale partial download for HorizonXI-2_0_4.zip'* ]]"
+# Matching 20-byte hash must be preserved for resume (no clearing message).
+: > "$LOG"; print -r -- '{"version": "2.0.3"}' > "$GAME/version.json"
+mkdir -p "$GAME/updates"; print partial > "$GAME/updates/HorizonXI-2_0_4.zip"
+/usr/bin/python3 -c 'import sys; open(sys.argv[1], "wb").write(bytes.fromhex("000100000001000000146661fa8bec4facd4aa055cdb2b007209f6157dde"))' "$GAME/updates/HorizonXI-2_0_4.zip.aria2"
+out=$(run /bin/zsh "$UPDATE" horizon "$GAME" 2>&1); rc=$?
+sed -i '' 's/xt=urn:btih:6661fa8bec4facd4aa055cdb2b007209f6157dde/xt=urn:btih:4444/' "$F/api/update-game.json"
+check "exit 0 and matching .aria2 control file was kept for resume" "(( rc == 0 )) && [[ \"\$out\" != *'clearing stale partial download'* ]]"
+
 print "15. offline: one line saying so"
 print -r -- '{"version": "2.0.3"}' > "$GAME/version.json"
 out=$(STUB_OFFLINE=1 run /bin/zsh "$UPDATE" horizon "$GAME" 2>&1); rc=$?
@@ -354,17 +371,28 @@ if [[ -f "$ARIA2_TARBALL" ]]; then
   out=$(RUN_PATH="$nostub:/usr/bin:/bin:/usr/sbin:/sbin" HXI_ARIA2_URL="file://$F/aria2-good.tar.bz2" \
         run /bin/zsh "$UPDATE" tools "$GAME" 2>&1); rc=$?
   check "exit 0, fetched once" "(( rc == 0 )) && [[ \"\$out\" == *'fetching the torrent tool'* && \"\$out\" == *\"aria2c=$F/tools/aria2c\"* ]]"
-  check "aria2c installed into tools/ and runs (Rosetta)" "[[ -x '$F/tools/aria2c' ]] && '$F/tools/aria2c' --version | head -1 | grep -q 'aria2 version 1.35.0'"
+  check "aria2c 1.37.0 installed into tools/ and runs natively + x86_64" "[[ -x '$F/tools/aria2c' ]] && '$F/tools/aria2c' --version | head -1 | grep -q 'aria2 version 1.37.0' && arch -x86_64 '$F/tools/aria2c' --version | head -1 | grep -q 'aria2 version 1.37.0'"
   check "its licence kept beside it" "[[ -f '$F/tools/aria2-COPYING' ]]"
   out=$(RUN_PATH="$nostub:/usr/bin:/bin:/usr/sbin:/sbin" HXI_ARIA2_URL="file://$F/missing.tar.bz2" \
         run /bin/zsh "$UPDATE" tools "$GAME" 2>&1); rc=$?
-  check "second run uses the installed copy, no fetch" "(( rc == 0 )) && [[ \"\$out\" != *'fetching'* ]]"
+  check "second run uses the installed copy, no fetch" "(( rc == 0 )) && [[ \"\$out\" != *'fetching'* && \"\$out\" != *'updating the torrent tool'* ]]"
+  # Old cached 1.35.0 binary in tools/ (and an old 1.35.0 on PATH) must be upgraded automatically.
+  cat > "$F/tools/aria2c" <<'OLDEOF'
+#!/bin/zsh
+print "aria2 version 1.35.0"
+OLDEOF
+  chmod 755 "$F/tools/aria2c"
+  cp "$F/tools/aria2c" "$nostub/aria2c"
+  out=$(RUN_PATH="$nostub:/usr/bin:/bin:/usr/sbin:/sbin" HXI_ARIA2_URL="file://$F/aria2-good.tar.bz2" \
+        run /bin/zsh "$UPDATE" tools "$GAME" 2>&1); rc=$?
+  rm -f "$nostub/aria2c"
+  check "old 1.35.0 on PATH and in tools/ is automatically replaced with 1.37.0" "(( rc == 0 )) && [[ \"\$out\" == *'updating the torrent tool'* ]] && '$F/tools/aria2c' --version | head -1 | grep -q 'aria2 version 1.37.0'"
   rm -rf "$F/tools"; cp "$F/aria2-good.tar.bz2" "$F/aria2-bad.tar.bz2"; print tampered >> "$F/aria2-bad.tar.bz2"
   out=$(RUN_PATH="$nostub:/usr/bin:/bin:/usr/sbin:/sbin" HXI_ARIA2_URL="file://$F/aria2-bad.tar.bz2" \
         run /bin/zsh "$UPDATE" tools "$GAME" 2>&1); rc=$?
   check "a tampered archive is refused and not installed" "(( rc == 1 )) && [[ \"\$out\" == *\"didn't match its checksum\"* && ! -e '$F/tools/aria2c' ]]"
 else
-  print "  skip (no aria2-1.35.0-osx-darwin.tar.bz2 given)"
+  print "  skip (no aria2-1.37.0-osx-universal.tar.bz2 given)"
 fi
 
 print "\ngame-wine.sh (Setup's game Wine)"
