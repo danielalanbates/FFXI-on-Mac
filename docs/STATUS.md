@@ -6,21 +6,22 @@ https://batesai.org · help@batesai.org
 Update this file in the same pull request as any change to what is true or open.
 Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 
-## As of 2026-12-15
+## As of 2026-12-21
 
 | Item | State |
 |---|---|
-| Public release | 3.11.4 build 130 (2026-12-15), signed, not notarized. Fixes #99: fresh Setup died at "Downloading Wine" with a 404 because Sikarugir deleted wrapper template 1.0.11. Setup now pins 1.0.31 and falls back to the newest template Sikarugir publishes |
-| `master` | the 3.11.4 sources |
-| Fresh clone, `swift build -c release` | passed (Swift 6.4.2, macOS 27.2) |
-| Launcher self-tests from that build | passed: server-catalog, ui-text, updater, addon-policy, primary-action, multiworld, installer, perf, news. The other self-tests were not run |
-| vanaguide tests | all 16 test files passed (2,965 offline assertions) |
-| vanavoice addon tests | 14 of 14 |
-| vanagear tests | 97 of 97 |
-| Lua/Python tests on a case-sensitive volume | passed. Not yet run on Linux |
-| Fresh-install assembly with the new template | passed 2026-12-15 in a scratch folder: Sikarugir's 1.0.31 template + the pinned engine, `fix-wine-rpath.sh`, `wineboot` made the Windows drive (Wine 10.0). Not run through the app's window |
-| New self-test | `--selftest-bootstrap` (11 checks: template picker, host allow-list, 404 wording) |
-| In-game checks | none run on 2026-12-04 or 2026-12-15 |
+| Public release | 3.11.5 build 131 (2026-12-21), Developer ID signed, not notarized. Fixes HorizonXI 2.1.0+ update stalls: upgrades bundled `aria2c` from 1.35.0 to a standalone universal2 (`arm64` + `x86_64`) `aria2 1.37.0` on non-latest mirror release `aria2-1.37.0` (with GPL source `aria2-1.37.0.tar.xz`), enforces `aria2 >= 1.36` so cached 1.35.0 copies auto-upgrade, and automatically clears poisoned `.aria2` control files left behind by 1.35.0 on BitTorrent v2 hybrid torrents. Also fixes `game-wine.sh` offline retry handling on macOS 27.3 `curl -C -`, adds `MacOSX26.sdk` fallback in `bundle.sh`/`bundle-server-safe.sh` for macOS 27.3 CLT missing `SwiftUIMacros`, and bundles updated VanaGuide data |
+| `master` | the 3.11.5 sources |
+| Fresh clone, `swift build --build-system native -c release` | passed (Swift 6.4.4, macOS 27.3 using `MacOSX26.sdk`) for both `HorizonXILauncher` and `VanaguideCompanion` |
+| Launcher self-tests from that build | passed (17/17): bootstrap (11/11), server-catalog (20/20), ui-text, updater, addon-policy, primary-action (95/95), multiworld, installer (58/58), perf, news (40/40), setup-progress (27/27), retroachievements (63/63), guide-companion, boot-profile (44/44), graphics (80/80), dxvk-cache (35/35), world-prefix (13/13) |
+| VanaGuide Server-Safe (`VanaguideCompanion`) self-tests | passed: `--selftest-parser` and `--selftest-layout` against expanded 643-quest / 459-mission / 12-RA-set database |
+| `scripts/tests/setup-scripts-test.sh` (with built launcher & universal2 `aria2 1.37.0`) | all checks passed, including 1.35.0 → 1.37.0 auto-upgrade, poisoned `.aria2` clearing, live GitHub mirror fetch, and `--next-action`/`--fix`/`--progress-trace` |
+| Live HorizonXI 2.1.0 / 2.1.1 / 2.1.2 torrent downloads | verified end-to-end with standalone universal2 `aria2 1.37.0` (`2.1.0` & `2.1.1` on `arm64`, `2.1.2` on `x86_64`); all 3 passed `zipfile.testzip()` |
+| vanaguide | expanded to **643 quests** (636 with coordinates, 0 broken prerequisites), **459 missions** (364 with coordinates, 387 with zone), **1,102 step cards**, and **all 12 HorizonXI RetroAchievements sets (537 achievements, 423 mapped, 334 at >= 0.75)**; LandSandBoat 2026+ YAML enum/NPC support added (`data/enums/*.yaml`, `data/zones/*/npcs.yaml`). All Lua/Python/shell tests passed (3,466 offline + 238 achievement + 48 Python assertions) |
+| vanavoice tests | all passed: 14/14 addon tests, NPC/event capture checks, 9/9 bundle-install tests, narrator cancellation/backlog tests (9 + 12 + 352), and `/Applications/VanaVoice.app --selftest-install` |
+| vanagear tests | 97 of 97 passed |
+| Dependencies & LSB server re-survey | updated 2026-12-21 in [`DEPENDENCIES-2026-12-21.md`](DEPENDENCIES-2026-12-21.md) and [`LSB-SERVERS.md`](LSB-SERVERS.md) |
+| In-game checks | none run on 2026-12-21 (local LSB server is built and ready at `/Volumes/Games/FFXI/lsb`, `dbReady`/`running` offline during build/packaging) |
 
 ## Open: can be done without the Mac
 

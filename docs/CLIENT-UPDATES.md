@@ -89,6 +89,34 @@ Realistic pathways, in order:
 Eden/FFEra/others: their `CLIENT_VER` values are unknown (private repos). Add
 `requiredClientURL`/`requiredClient` to their `Server` entries when found.
 
+## HorizonXI 2.1.0+ BitTorrent v2 hybrid torrent fix (2026-12-21)
+
+Starting with HorizonXI `2.1.0` (`2.1.0`, `2.1.1`, `2.1.2`), HorizonXI's update magnets switched
+to **BitTorrent v2 hybrid torrents** (`xt=urn:btih:...&xt=urn:btmh:1220...`, containing BEP 52
+`meta version: 2` and `file tree` dictionaries with empty-string leaf keys `""`).
+
+Upstream `aria2` 1.35.0 (the last official prebuilt macOS release, October 2019) drops empty-string
+dictionary keys when decoding/re-encoding `ut_metadata`, corrupting the SHA-1 info hash for the
+payload transfer (e.g. `6661fa8b...` with 69 seeders became `76e4ec83...` with 0 seeders). Every
+Mac user without Homebrew's `aria2` 1.36+ stalled at `0B/s` after `[MEMORY][METADATA] OK`, and the
+aborted run left a `.aria2` control file embedding that bogus info hash — which even `aria2` 1.37.0
+subsequently refused to resume (`info hash mismatch`).
+
+`scripts/update-client.sh` now:
+
+1. Requires `aria2 >= 1.36` (checked for both Homebrew's `aria2c` and `$HXI_TOOLS/aria2c`). Any
+   cached `1.35.0` binary in `tools/` is automatically replaced.
+2. Downloads a pinned universal2 (`arm64` + `x86_64`) standalone build of upstream `aria2 1.37.0`
+   (AppleTLS + Apple system libraries only, no Rosetta or Homebrew needed) from this repo's
+   non-latest `aria2-1.37.0` mirror release (which also hosts the unmodified `aria2-1.37.0.tar.xz`
+   source tarball for GPL-2.0 compliance).
+3. Inspects bytes 10..29 of any existing `<zip>.aria2` control file against the magnet's `btih`
+   before starting `aria2c`, clearing any poisoned `.aria2` + partial zip from an earlier 1.35.0
+   run automatically while preserving valid partial downloads for resume.
+
+Verified live on 2026-12-21: `HorizonXI-2_1_0.zip` (arm64), `HorizonXI-2_1_1.zip` (arm64), and
+`HorizonXI-2_1_2.zip` (x86_64) all downloaded cleanly and passed `zipfile.testzip()`.
+
 ## Other findings from this pass
 
 * `https://horizonxi.com/news.json` **does** exist and returns real news (title, date, html,

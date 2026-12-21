@@ -81,3 +81,16 @@ such.
 4. **Scythe** and **LevelDown 99** (done, b76); **Olympus XI** and **Legendary Relaunch** (done, b77).
 5. **Phoenix XI** and **Titan XI** only with each staff's written OK (Daniel asks; this project does
    not contact them). **Eventide XI** after Daniel decides on its codebase.
+
+## Re-survey update (2026-12-21)
+
+Live TCP port `54231` probes and web survey checked on 2026-12-21:
+
+| World | Status (2026-12-21) | Notes |
+| --- | --- | --- |
+| Vanadreams, DriftwoodXI, PegasusXI, MistXI, Moghouse XI, Scythe, LevelDown 99, Olympus XI | **All reachable** on port 54231 | All already integrated in the launcher. |
+| Phoenix XI, Titan XI | **Reachable** on port 54231 | Still awaiting owner's written staff approval before integration. |
+| ImagineXI (`24.148.24.152`) | **Unreachable** (timeout) | Remains deferred until confirmed live. |
+| **ZenithXI** (`zenithxi.com`) | **Launched 2026-12-14** | LandSandBoat-based 75-cap progression server (initial cap 30) with its own custom launcher. Rules forbid unauthorized third-party tools; check staff approval / launcher protocol before integrating. |
+| **Unbound XI** (`unboundxi.net`) | **Active** (75-cap RoZ/CoP/ToAU) | LandSandBoat-based with custom Windows launcher (Discord / account auth) and character-import addon. Needs launcher protocol & staff-rule check before integrating. |
+| **Cleopatra XI** (`cleopatra-xi.com`) | **Active** (custom content) | Heavily customized server with public DAT manifest; check live login protocol and launcher requirements before integrating. |
