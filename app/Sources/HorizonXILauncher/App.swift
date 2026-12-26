@@ -1622,7 +1622,7 @@ struct ContentView: View {
             field("Password", text: $pass, secure: true, disabled: store.selected?.local == true, focus: .password)
             Toggle("Remember me", isOn: $remember)
                 .toggleStyle(.checkbox).font(.system(size: 12)).foregroundStyle(Vana.muted)
-                .help("Remembered in a mode-600 file in Application Support. The game loader also receives it in its command line.")
+                .help("Remembered in a mode-600 file in Application Support. Passed in a temporary mode-600 login file when the loader supports it; otherwise on its command line.")
 
             playButton
             runningList
