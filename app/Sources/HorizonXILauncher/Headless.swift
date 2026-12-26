@@ -46,6 +46,7 @@ enum Headless {
             || a.contains("--selftest-bootstrap")
             || a.contains("--selftest-installer")
             || a.contains("--selftest-boot-profile")
+            || a.contains("--selftest-vanacore")
             || a.contains("--selftest-news")
             || a.contains("--selftest-leftovers")
             || a.contains("--selftest-dxvk-cache")
@@ -151,6 +152,9 @@ enum Headless {
         if args.contains("--selftest-installer") { runInstallerSelfTest() }
         if args.contains("--selftest-boot-profile") {
             runBootProfileSelfTest()
+        }
+        if args.contains("--selftest-vanacore") {
+            runVanaCoreSelfTest()
         }
         if args.contains("--selftest-news") {
             runNewsSelfTest()

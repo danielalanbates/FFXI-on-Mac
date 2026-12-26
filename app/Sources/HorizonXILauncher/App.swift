@@ -1695,6 +1695,20 @@ struct ContentView: View {
                         .disabled(!Guide.isAvailable || !Guide.allowed(by: addonPolicy))
                         .help(vanaguideHelp)
                     Toggle("Large address aware", isOn: $perf.largeAddressAware)
+                    if let s = store.selected, VanaCore.policy(for: s).isAllowed {
+                        HStack(spacing: 8) {
+                            let installed = active.map { VanaCore.isInstalled(in: $0) } ?? false
+                            let hasDXMT = active.map { VanaCore.hasDXMT(wine: $0.wine) } ?? false
+                            Button(installed ? "Update VanaCore…" : "Install VanaCore…") {
+                                guard let i = active else { return }
+                                installVanaCore(for: s, install: i)
+                            }
+                            .disabled(active == nil || runner.busy)
+                            .help("\(VanaCore.policy(for: s).summary) Downloads VanaCore \(VanaCore.releaseTag) (GPL-3.0) with SHA-256 verification and writes macOS D3D11/DEP settings. Live launch integration is still in beta.")
+                            Text(installed ? (hasDXMT ? "VanaCore ready (DXMT)" : "VanaCore installed (no DXMT)") : "VanaCore available (beta)")
+                                .font(.system(size: 11)).foregroundStyle(Vana.muted)
+                        }
+                    }
                     Divider()
                     RetroAchievementsSection(ra: ra, gameDir: active?.gameDir,
                                              log: { runner.appendLine($0) })
@@ -3211,6 +3225,45 @@ struct ContentView: View {
             // Fresh progress for this session, fetched by the launcher, never by the game.
             ra.refresh(.play, gameDir: i.gameDir, log: { r.appendLine($0) })
             if !server.local { checkLocalServerBeside(r) }
+        }
+    }
+
+    /// Download and verify CatsAndBoats/VanaCore on demand for worlds that do not ban it.
+    private func installVanaCore(for s: Server, install: Install) {
+        guard let script = Bundle.main.resourceURL?.appendingPathComponent("vanacore-install.sh"),
+              FileManager.default.fileExists(atPath: script.path) else {
+            notice = "vanacore-install.sh is missing from the app bundle."
+            return
+        }
+        let dest = VanaCore.installDir(in: install)
+        let r = runner
+        r.logFileOnly("==> vanacore: installing \(VanaCore.releaseTag) into \(dest.path)")
+        Task.detached(priority: .utility) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            p.arguments = [script.path, dest.path]
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = pipe
+            do {
+                try p.run()
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+                let out = String(data: data, encoding: .utf8) ?? ""
+                await MainActor.run {
+                    if !out.isEmpty { r.logFileOnly(out) }
+                    if p.terminationStatus == 0 {
+                        _ = VanaCore.writeConfig(server: s, install: install, user: "", password: "")
+                        info("VanaCore \(VanaCore.releaseTag) installed for \(s.name) (D3D11/DEP configured).")
+                    } else {
+                        notice = "VanaCore install failed — Open log in Setup & Diagnostics."
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    notice = "VanaCore install failed: \(error.localizedDescription)"
+                }
+            }
         }
     }
 

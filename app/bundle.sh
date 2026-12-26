@@ -149,6 +149,7 @@ for required in \
   "$REPO/scripts/install.sh" "$REPO/scripts/fix-wine-rpath.sh" \
   "$REPO/scripts/lsb-server.sh" "$REPO/scripts/update-client.sh" "$REPO/scripts/game-wine.sh" \
   "$REPO/scripts/catseye-launcher.sh" "$REPO/scripts/retail-client.sh" \
+  "$REPO/scripts/vanacore-install.sh" \
   "$REPO/vendor/dxvk.conf" "$REPO/LICENSE" "$HERE/Resources/horizonxi-boot.ini" \
   "$REPO/vendor/licenses/README.txt" "$REPO/vendor/licenses/d3d8to9-BSD-3-Clause.txt" \
   "$REPO/vendor/licenses/DXVK-zlib.txt" "$REPO/vendor/licenses/MoltenVK-Apache-2.0.txt" \
@@ -182,6 +183,7 @@ cp "$HERE/Resources/apply-update.sh" "$APP/Contents/Resources/apply-update.sh"
 cp "$HERE/Resources/horizonxi-boot.ini" "$APP/Contents/Resources/horizonxi-boot.ini"
 cp "$REPO/scripts/catseye-launcher.sh" "$APP/Contents/Resources/catseye-launcher.sh"
 cp "$REPO/scripts/retail-client.sh"    "$APP/Contents/Resources/retail-client.sh"
+cp "$REPO/scripts/vanacore-install.sh" "$APP/Contents/Resources/vanacore-install.sh"
 chmod +x "$APP/Contents/Resources/"*.sh
 
 # The Metal/DXVK renderer ships inside the app: Renderer.swift resolves these by name out of
