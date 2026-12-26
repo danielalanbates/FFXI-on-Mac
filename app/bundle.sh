@@ -99,7 +99,7 @@ else
   # plugin binary; fall back to the co-installed MacOSX26 SDK when no SDKROOT is set.
   if [[ -z "${SDKROOT:-}" && ! -e /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib \
         && -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
-        && "$(xcrun --show-sdk-path 2>/dev/null || true)" == *MacOSX27* ]]; then
+        && "$(xcrun --show-sdk-version 2>/dev/null || true)" == 27.* ]]; then
     export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
   fi
   swift build --build-system native -c release -j 1 --scratch-path "$BUILD_DIR" -Xswiftc -parse-as-library
