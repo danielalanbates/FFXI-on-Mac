@@ -20,7 +20,8 @@ Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 | vanaguide | expanded to **643 quests** (636 with coordinates, 0 broken prerequisites), **459 missions** (364 with coordinates, 387 with zone), **1,102 step cards**, and **all 12 HorizonXI RetroAchievements sets (537 achievements, 423 mapped, 334 at >= 0.75)**; LandSandBoat 2026+ YAML enum/NPC support added (`data/enums/*.yaml`, `data/zones/*/npcs.yaml`). All Lua/Python/shell tests passed (3,466 offline + 238 achievement + 48 Python assertions) |
 | vanavoice tests | all passed: 14/14 addon tests, NPC/event capture checks, 9/9 bundle-install tests, narrator cancellation/backlog tests (9 + 12 + 352), and `/Applications/VanaVoice.app --selftest-install` |
 | vanagear tests | 97 of 97 passed |
-| Dependencies & LSB server re-survey | updated 2026-12-21 in [`DEPENDENCIES-2026-12-21.md`](DEPENDENCIES-2026-12-21.md) and [`LSB-SERVERS.md`](LSB-SERVERS.md) |
+| Dependencies & LSB server re-survey | updated 2026-12-25 in [`DEPENDENCIES-2026-12-25.md`](DEPENDENCIES-2026-12-25.md) (previous: [`DEPENDENCIES-2026-12-21.md`](DEPENDENCIES-2026-12-21.md)) and [`LSB-SERVERS.md`](LSB-SERVERS.md) |
+| Open PRs (2026-12-25) | `FFXI-on-Mac` [#103](https://github.com/danielalanbates/FFXI-on-Mac/pull/103) (`fix/login-file-35`, `drive_c/hxi-login` `--json-file`, 22/22 self-tests passed, awaiting 1 live local-LSB login before merge); `vanaguide` [#46](https://github.com/danielalanbates/vanaguide/pull/46) (RA mapping fixes, `--remap-lua`, repo results-path guard, stale doc counts: 421 mapped / 337 at >= 0.75) |
 | In-game checks | none run on 2026-12-21 (local LSB server is built and ready at `/Volumes/Games/FFXI/lsb`, `dbReady`/`running` offline during build/packaging) |
 
 ## Open: can be done without the Mac
@@ -33,9 +34,9 @@ Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 | Apply player suggestions where data is missing (`tools/apply_suggestions.py`) | vanaguide `suggested-changes/` |
 | RetroAchievements coverage: every achievement viewable and listed as a to-do | vanaguide `docs/RETROACHIEVEMENTS.md` |
 | Solo and server-specific guides (coverage incomplete; keep server scoping and attribution) | vanaguide `docs/SOLO-GUIDES.md` |
-| Interface text audit: remove needless lines (Swift change, needs a Mac build) | `app/Sources/` |
-| Keep the game password off the loader command line: `fix-login-file-35` (work in progress, issue #35); older attempt `password-json` | `app/Sources/` |
-| Check Wine, Rosetta, MoltenVK, DXVK, Ashita and x87sidecar releases | [`DEPENDENCIES-2026-10-27.md`](DEPENDENCIES-2026-10-27.md), [`WINE-BUILD.md`](WINE-BUILD.md) |
+| Interface text audit: trim remaining verbose lines in `App.swift` | in progress on `chore/sdk-ui-deps-audit` (`unknownPolicyNote`, `allowlistNote`, `emptyAddonReason`, Server-Safe blurb, Graphics subtitle) |
+| Keep the game password off the loader command line: PR [#103](https://github.com/danielalanbates/FFXI-on-Mac/pull/103) (`fix/login-file-35`; replaces `Z:\var\folders` with `drive_c/hxi-login`, needs 1 live local-LSB login before merge) | `app/Sources/` |
+| Check Wine, Rosetta, MoltenVK, DXVK, Ashita and x87sidecar releases | [`DEPENDENCIES-2026-12-25.md`](DEPENDENCIES-2026-12-25.md), [`WINE-BUILD.md`](WINE-BUILD.md) |
 
 ## Open: needs the Mac
 
