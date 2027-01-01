@@ -171,17 +171,19 @@ function Auctionator:load_csv(path)
             line:match('^(%d+),(%d+),(%d+),(%d+),(%d+)$');
         if item ~= nil then
             item, price = tonumber(item), tonumber(price);
-            local list = self.sales[item];
-            if list == nil then
-                list = {};
-                self.sales[item] = list;
-            end
-            if #list < self.HISTORY_CAP then
-                list[#list + 1] = {
-                    price = price, qty = tonumber(qty),
-                    stamp = tonumber(stamp), stat = tonumber(stat),
-                };
-                n = n + 1;
+            if price ~= 0 then
+                local list = self.sales[item];
+                if list == nil then
+                    list = {};
+                    self.sales[item] = list;
+                end
+                if #list < self.HISTORY_CAP then
+                    list[#list + 1] = {
+                        price = price, qty = tonumber(qty),
+                        stamp = tonumber(stamp), stat = tonumber(stat),
+                    };
+                    n = n + 1;
+                end
             end
         end
     end

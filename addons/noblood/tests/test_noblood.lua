@@ -49,7 +49,7 @@ local function writer()
     return w;
 end
 
-local function melee_packet(info, cmd)
+local function melee_packet(info, cmd, rsum)
     local w = writer();
     w:put(0xAB, 32);
     w:put(1, 6);
@@ -58,17 +58,19 @@ local function melee_packet(info, cmd)
     w:put(0, 32);
     w:put(0, 32);
     w:put(0x12345678, 32);
-    w:put(1, 4);
-    w:put(3, 3);
-    w:put(1, 2);
-    w:put(0xABC, 12);
-    w:put(info, 5);
-    w:put(0, 5);
-    w:put(250, 17);
-    w:put(123, 10);
-    w:put(0x55, 31);
-    w:put(0, 1);
-    w:put(0, 1);
+    w:put(rsum or 1, 4);
+    for _ = 1, (rsum or 1) do
+        w:put(3, 3);
+        w:put(1, 2);
+        w:put(0xABC, 12);
+        w:put(info, 5);
+        w:put(0, 5);
+        w:put(250, 17);
+        w:put(123, 10);
+        w:put(0x55, 31);
+        w:put(0, 1);
+        w:put(0, 1);
+    end
     return w:bytes_str();
 end
 
@@ -129,5 +131,19 @@ check('other packets ignored', noblood:handle(e3) == nil);
 noblood.enabled = false;
 check('report recorded hits', #noblood.report >= 2);
 check('report shows info bits', noblood.report[1].info == 7);
+
+local tweaked = noblood:parse(pkt, 1);
+tweaked.results = 9;
+check('results-count mismatch fails the guard',
+    not noblood:same_except_info(p, tweaked));
+
+local crowded = melee_packet(7, 1, 9);
+local pc = noblood:parse(crowded, 1);
+check('nine results parse truncated', pc ~= nil and pc.truncated);
+noblood.enabled = true;
+local ec = { id = 0x28, data = crowded };
+check('truncated packet passes through',
+    noblood:handle(ec) == nil and ec.data == crowded);
+noblood.enabled = false;
 
 print(('%d checks passed'):format(checks));

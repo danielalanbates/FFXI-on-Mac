@@ -111,6 +111,11 @@ a3:record({ item = 9, price = 700, qty = 1, stamp = 3, stat = 0x0A });
 local a4 = auctionator.new();
 local n = a4:load_csv(csv);
 check('csv round trip', n == 1 and a4:stats(9).last == 700);
+local fz = io.open(csv, 'a');
+fz:write('9,0,1,4,10\n');
+fz:close();
+local a5 = auctionator.new();
+check('zero-price csv rows are skipped', a5:load_csv(csv) == 1);
 os.remove(csv);
 
 check('money format', auctionator:fmt_money(1234567) == '1,234,567');

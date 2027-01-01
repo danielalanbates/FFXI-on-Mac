@@ -111,14 +111,15 @@ function Noblood:parse(data, base)
     if info0 == nil then return nil; end
     local out = {
         actor = actor, targets = targets, results = results,
-        cmd = cmd, arg = arg, info0 = info0, hits = {},
+        cmd = cmd, arg = arg, info0 = info0, hits = {}, truncated = false,
     };
     for _ = 1, targets do
-        if #out.hits >= 64 then break; end
+        if #out.hits >= 64 then out.truncated = true; break; end
         local tid = self:read(st, 32);
         if tid == nil then return nil; end
         local rsum = self:read(st, 4);
         if rsum == nil then return nil; end
+        if rsum > 8 then out.truncated = true; end
         local tgt = { id = tid, results = {} };
         for _ = 1, rsum do
             if #tgt.results >= 8 then break; end
@@ -176,6 +177,9 @@ function Noblood:patch(data, base, parsed)
     if self.CMD_MELEE[parsed.cmd] == nil then
         return nil;
     end
+    if parsed.truncated then
+        return nil;
+    end
     local bytes = {};
     for i = 1, #data do bytes[i] = string.byte(data, i); end
     local touched = false;
@@ -218,8 +222,8 @@ end
 
 function Noblood:same_except_info(a, b)
     if a == nil or b == nil then return false; end
-    if a.actor ~= b.actor or a.targets ~= b.targets or a.cmd ~= b.cmd
-        or a.arg ~= b.arg or a.info0 ~= b.info0 then
+    if a.actor ~= b.actor or a.targets ~= b.targets or a.results ~= b.results
+        or a.cmd ~= b.cmd or a.arg ~= b.arg or a.info0 ~= b.info0 then
         return false;
     end
     if #a.hits ~= #b.hits then return false; end
