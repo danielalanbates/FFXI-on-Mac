@@ -47,6 +47,7 @@ enum Headless {
             || a.contains("--selftest-installer")
             || a.contains("--selftest-boot-profile")
             || a.contains("--selftest-login-file")
+            || a.contains("--selftest-vanacore")
             || a.contains("--selftest-news")
             || a.contains("--selftest-leftovers")
             || a.contains("--selftest-dxvk-cache")
@@ -155,6 +156,9 @@ enum Headless {
         }
         if args.contains("--selftest-login-file") {
             runLoginFileSelfTest()
+        }
+        if args.contains("--selftest-vanacore") {
+            runVanaCoreSelfTest()
         }
         if args.contains("--selftest-news") {
             runNewsSelfTest()
