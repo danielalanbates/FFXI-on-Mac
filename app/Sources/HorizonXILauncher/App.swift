@@ -964,17 +964,12 @@ struct ContentView: View {
     // Built outside the view body: as interpolated expressions inline, the type-checker gave up
     // on them ("unable to type-check this expression in reasonable time").
     private static func unknownPolicyNote(_ server: String) -> String {
-        "This server's addon rules are not published anywhere this launcher could source them, "
-        + "so nothing below is filtered. Check what \(server) allows before you use it — on most "
-        + "private servers an unapproved addon is a bannable offence."
+        "No published addon list for \(server), so nothing is filtered. Check what \(server) allows before enabling addons."
     }
 
     private static func allowlistNote(_ server: String, hidden: Int, source: String) -> String {
-        var s = "Showing only what \(server) approves"
-        if hidden > 0 {
-            let noun = hidden == 1 ? "item is" : "items are"
-            s += " — \(hidden) installed \(noun) hidden because they are not on the list"
-        }
+        var s = "Showing only \(server)'s approved list"
+        if hidden > 0 { s += " (\(hidden) hidden)" }
         return s + ". Source: \(source)."
     }
 
@@ -983,15 +978,13 @@ struct ContentView: View {
     private var emptyAddonReason: String {
         let world = store.selected?.name ?? "this world"
         guard let i = active else {
-            return "No install is selected, so there is nothing to scan."
+            return "No install selected."
         }
         let dir = i.gameDir.path
         if !FileManager.default.fileExists(atPath: dir) {
-            return "\(world) has no client here yet: \(dir) does not exist. Download the world's "
-                 + "client, or point the launcher at the folder you already have it in."
+            return "\(world) client not found at \(dir)."
         }
-        return "Nothing installed under \(dir) — no plugins/*.dll and no addons/<name>/<name>.lua. "
-             + "If that folder is on a drive that is not mounted, mount it and press Addons… again."
+        return "Nothing installed under \(dir)."
     }
 
     /// Said once, above the unlisted section, rather than per row.
@@ -1057,7 +1050,7 @@ struct ContentView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("VanaGuide Server-Safe").font(.system(size: 12)).bold()
-                    Text("Quests, gear, skills and server notes in their own window. Loads nothing into the game and reads nothing from the server.")
+                    Text("Separate window. Loads nothing into the game or server.")
                         .font(.system(size: 12)).foregroundStyle(Vana.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1232,7 +1225,7 @@ struct ContentView: View {
     private var graphicsSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Graphics").font(.headline)
-            Text("Remembered across servers. Takes effect the next time you launch the game.")
+            Text("Shared across servers; applies on next launch.")
                 .font(.system(size: 12)).foregroundStyle(Vana.muted)
 
             Picker("Resolution", selection: Binding(
@@ -1622,7 +1615,7 @@ struct ContentView: View {
             field("Password", text: $pass, secure: true, disabled: store.selected?.local == true, focus: .password)
             Toggle("Remember me", isOn: $remember)
                 .toggleStyle(.checkbox).font(.system(size: 12)).foregroundStyle(Vana.muted)
-                .help("Remembered in a mode-600 file in Application Support. The game loader also receives it in its command line.")
+                .help("Remembered in a mode-600 file in Application Support. Passed in a temporary mode-600 login file when the loader supports it; otherwise on its command line.")
 
             playButton
             runningList
