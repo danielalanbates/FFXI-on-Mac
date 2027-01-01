@@ -325,7 +325,29 @@ enum LocalWorldAddons {
         zip: "https://github.com/SQLCommit/GMTools/archive/refs/heads/main.zip",
         unzippedDir: "GMTools-main")
 
-    static let all = [gmtools]
+    /// noblood — softens the red blood burst on melee hits without touching gameplay.
+    /// Beta and off by default; the addon re-reads every patched packet and keeps the
+    /// original unless all other fields match. PolyForm Noncommercial + commercial rider.
+    static let noblood = Entry(
+        name: "noblood",
+        title: "No Blood (beta)",
+        blurb: "Softens melee blood effects. Off by default; never blocks packets. "
+             + "Local world only.",
+        zip: "https://github.com/danielalanbates/noblood/archive/refs/heads/main.zip",
+        unzippedDir: "noblood-main")
+
+    /// auctionator — a local-only Auction House sale recorder: last/min/median/max and
+    /// bid checks from the histories the player opens. Never automates. PolyForm
+    /// Noncommercial + commercial rider.
+    static let auctionator = Entry(
+        name: "auctionator",
+        title: "Auctionator",
+        blurb: "Remembers Auction House sales you have seen; price checks before you "
+             + "list or bid. Local world only; reads sale packets, automates nothing.",
+        zip: "https://github.com/danielalanbates/auctionator/archive/refs/heads/main.zip",
+        unzippedDir: "auctionator-main")
+
+    static let all = [gmtools, noblood, auctionator]
 
     static func isInstalled(_ e: Entry, in i: Install) -> Bool {
         FileManager.default.fileExists(

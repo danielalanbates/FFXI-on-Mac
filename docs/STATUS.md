@@ -6,6 +6,16 @@ https://batesai.org · help@batesai.org
 Update this file in the same pull request as any change to what is true or open.
 Older `BETA-*`, `CURRENT-*`, `HANDOFF.md` and `NEXT.md` notes are history.
 
+## As of 2027-01-01
+
+| Item | State |
+|---|---|
+| Merged PRs | #103 login-file (password off loader argv, 32/32 self-test), #104 UI text trim + SDK 26 fallback, #105 VanaCore opt-in (34/34 self-test), vanaguide #46 achievement mapping (Python tests pass). Zero open PRs afterwards |
+| New addons (beta, local world only) | `noblood` 0.1.0 (new repo `danielalanbates/noblood`, 21/21 luajit checks) and `auctionator` 0.1.0 (new repo `danielalanbates/auctionator`, 25/25 luajit checks); both registered in `LocalWorldAddons` for one-tap fetch; luacheck clean |
+| Launcher self-test battery | 28/30 groups pass; `--selftest-addon-install` and `--selftest-cursor-fix` exit 0 with no output when Google Drive answers, and stall otherwise (`CursorFix.addonSource` stats the Drive File Provider mount; pre-existing, needs a healthy mount) |
+| Swift build here | `swift build --target HorizonXILauncher` passes only with `SDKROOT=.../MacOSX26.sdk` (CLT 6.4.4 default 27.3 SDK lacks the SwiftUI macros plugin; no Xcode on this Mac) |
+| Still needs the Mac | in-game proof of noblood's visual effect; any release/tag; game + LSB install (6.3 GB free on this Mac, below the 9 GB floor) |
+
 ## As of 2026-12-21
 
 | Item | State |
